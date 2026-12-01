@@ -575,6 +575,8 @@ const pt = {
   "val.una": "{n} avaliação",
   "val.vacio": "Ainda não há avaliações.",
   "val.varias": "{n} avaliações",
+  "prueba.etiqueta": "Conteúdo de teste",
+  "prueba.texto": "As palestras, oficinas e roteiros que você vê agora são <strong>exemplos</strong> carregados para que o site não ficasse vazio. Não são atividades reais. Você organiza uma atividade cultural? <a href=\"contacto\">Escreva para nós para incluí-la</a>.",
   "ver.confirmando": "Estamos confirmando o seu link.",
   "ver.fallo": "Não conseguimos confirmar o e-mail",
   "ver.h1": "Confirme o seu e-mail",

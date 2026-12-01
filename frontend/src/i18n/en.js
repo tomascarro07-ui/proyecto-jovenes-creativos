@@ -575,6 +575,8 @@ const en = {
   "val.una": "{n} rating",
   "val.vacio": "No reviews yet.",
   "val.varias": "{n} ratings",
+  "prueba.etiqueta": "Sample content",
+  "prueba.texto": "The talks, workshops and tours you see right now are <strong>examples</strong> loaded so the site would not be empty. They are not real activities. Do you run a cultural activity? <a href=\"contacto\">Write to us to add it</a>.",
   "ver.confirmando": "We're confirming your link.",
   "ver.fallo": "We couldn't confirm the email",
   "ver.h1": "Confirm your email",

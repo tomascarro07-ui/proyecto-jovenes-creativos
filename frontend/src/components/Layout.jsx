@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Header from './Header'
 import Footer from './Footer'
 import Avisos from './Avisos'
+import AvisoPrueba from './AvisoPrueba'
 import CargandoPagina from './CargandoPagina'
 import { useIdioma } from '../hooks/useIdioma'
 
@@ -43,6 +44,7 @@ function Layout() {
 
   return (
     <>
+      <AvisoPrueba />
       <Header />
       <Suspense fallback={<CargandoPagina />}>
         <Outlet />

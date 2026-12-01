@@ -575,6 +575,8 @@ const es = {
   "val.una": "{n} valoración",
   "val.vacio": "Todavía no hay opiniones.",
   "val.varias": "{n} valoraciones",
+  "prueba.etiqueta": "Contenido de prueba",
+  "prueba.texto": "Las charlas, talleres y recorridos que ves ahora son <strong>ejemplos</strong> cargados para que el sitio no estuviera vacío. No son actividades reales. ¿Organizás una actividad cultural? <a href=\"contacto\">Escribinos para sumarla</a>.",
   "ver.confirmando": "Estamos confirmando tu enlace.",
   "ver.fallo": "No pudimos confirmar el correo",
   "ver.h1": "Confirmá tu correo",
