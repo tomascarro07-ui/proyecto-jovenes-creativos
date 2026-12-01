@@ -8,7 +8,7 @@ const Usuario = require("../models/Usuario");
     await conectarDB();
     const correo = (process.env.ADMIN_EMAIL || "").toLowerCase().trim();
     const clave = process.env.ADMIN_PASSWORD || "";
-    if (!correo || clave.length < 8) throw new Error("Revisá ADMIN_EMAIL y ADMIN_PASSWORD en .env");
+    if (!correo || clave.length < 12) throw new Error("Revisá ADMIN_EMAIL y ADMIN_PASSWORD en .env (la contraseña del administrador debe tener al menos 12 caracteres)");
 
     await Usuario.findOneAndUpdate(
       { correo },

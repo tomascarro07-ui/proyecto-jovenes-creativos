@@ -13,6 +13,8 @@ const { rutaSegura } = require("../config/validadores");
 const { validarContrasenia } = require("../config/contrasenia");
 const { verificarToken, soloAdmin } = require("../middleware/auth");
 
+// Los ids de usuario son ObjectId de 24 caracteres hexadecimales (el servidor rechaza cualquier otra forma).
+const ID_PRUEBA = "507f1f77bcf86cd799439011";
 const firmar = (id, extra = {}) => jwt.sign({ id, ...extra }, process.env.JWT_SECRET, { algorithm: "HS256", expiresIn: "1h" });
 
 function resFalsa() {
@@ -37,11 +39,14 @@ test("direcciones de imagen: solo rutas del sitio o https", () => {
   }
 });
 
-test("contraseña: mínimo 8 y máximo 72 bytes", () => {
+test("contraseña: mínimo 8 y máximo 72 bytes, y rechaza las más fáciles de adivinar", () => {
+  for (const facil of ["12345678", "password", "aaaaaaaa", "qwertyui", "abc12345", "contraseña"]) {
+    assert.notEqual(validarContrasenia(facil), "", facil + " es demasiado fácil");
+  }
   assert.notEqual(validarContrasenia("corta"), "");
   assert.equal(validarContrasenia("una-contraseña-buena"), "");
   assert.notEqual(validarContrasenia("a".repeat(73)), "");
-  assert.equal(validarContrasenia("a".repeat(72)), "");
+  assert.equal(validarContrasenia("Clave-larga-".repeat(6)), "");  // 72 bytes justos
 });
 
 test("sin sesión: 401", async () => {
@@ -63,7 +68,7 @@ test("token falso, con otra clave o con algoritmo none: 401", async () => {
 });
 
 test("cookie sin encabezado de protección en un POST: 403 (defensa CSRF)", async () => {
-  const { res, siguio } = await correr(verificarToken, { method: "POST", headers: { cookie: "nc_sesion=" + firmar("1") } });
+  const { res, siguio } = await correr(verificarToken, { method: "POST", headers: { cookie: "nc_sesion=" + firmar(ID_PRUEBA) } });
   assert.equal(res.codigo, 403);
   assert.equal(siguio, false);
 });
@@ -72,9 +77,9 @@ test("sesión válida (cookie con encabezado, o Bearer): pasa", async () => {
   const original = Usuario.findById;
   Usuario.findById = async (id) => ({ _id: id, esAdministrador: false, contraseniaCambiadaEn: null });
   try {
-    const a = await correr(verificarToken, { method: "POST", headers: { cookie: "nc_sesion=" + firmar("1"), "x-requested-with": "nodocultural" } });
+    const a = await correr(verificarToken, { method: "POST", headers: { cookie: "nc_sesion=" + firmar(ID_PRUEBA), "x-requested-with": "nodocultural" } });
     assert.equal(a.siguio, true);
-    const b = await correr(verificarToken, { headers: { authorization: "Bearer " + firmar("1") } });
+    const b = await correr(verificarToken, { headers: { authorization: "Bearer " + firmar(ID_PRUEBA) } });
     assert.equal(b.siguio, true);
   } finally {
     Usuario.findById = original;
@@ -85,7 +90,7 @@ test("token emitido antes de cambiar la contraseña: 401", async () => {
   const original = Usuario.findById;
   Usuario.findById = async (id) => ({ _id: id, contraseniaCambiadaEn: new Date(Date.now() + 5000) });
   try {
-    const { res } = await correr(verificarToken, { headers: { authorization: "Bearer " + firmar("1") } });
+    const { res } = await correr(verificarToken, { headers: { authorization: "Bearer " + firmar(ID_PRUEBA) } });
     assert.equal(res.codigo, 401);
   } finally {
     Usuario.findById = original;
@@ -192,13 +197,13 @@ test("destacada: al marcar una actividad se desmarcan las demás y solo el admin
   try {
     const sin = await fetch(base + "/a1/destacada", { method: "PATCH" });
     assert.equal(sin.status, 401);
-    const con = await fetch(base + "/a1/destacada", { method: "PATCH", headers: { Authorization: "Bearer " + firmar("u1") } });
+    const con = await fetch(base + "/a1/destacada", { method: "PATCH", headers: { Authorization: "Bearer " + firmar(ID_PRUEBA) } });
     assert.equal(con.status, 200);
     assert.equal(item.destacada, true);
     assert.deepEqual(llamadas.updateMany.filtro, { _id: { $ne: "a1" }, destacada: true });
     assert.equal(llamadas.updateMany.cambios.destacada, false);
     assert.equal(llamadas.guardado, true);
-    const noExiste = await fetch(base + "/zz/destacada", { method: "PATCH", headers: { Authorization: "Bearer " + firmar("u1") } });
+    const noExiste = await fetch(base + "/zz/destacada", { method: "PATCH", headers: { Authorization: "Bearer " + firmar(ID_PRUEBA) } });
     assert.equal(noExiste.status, 404);
   } finally {
     Usuario.findById = original;
@@ -232,7 +237,7 @@ test("editar: solo cambia los campos permitidos, quita traducciones viejas y res
   const servidor = app.listen(0);
   const base = `http://127.0.0.1:${servidor.address().port}/x`;
   const id = "507f1f77bcf86cd799439011";
-  const cab = { "Content-Type": "application/json", Authorization: "Bearer " + firmar("u1") };
+  const cab = { "Content-Type": "application/json", Authorization: "Bearer " + firmar(ID_PRUEBA) };
   try {
     assert.equal((await fetch(`${base}/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 401);
 

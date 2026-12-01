@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Imagen = require("../models/Imagen");
 const { verificarToken, soloAdmin } = require("../middleware/auth");
+const { soloTexto, limpiarLinea } = require("../config/texto");
 
 const MAX_IMAGEN_BYTES = 3 * 1024 * 1024;
 
@@ -36,7 +37,7 @@ router.get("/:id", async (req, res) => {
 
 router.post("/", verificarToken, soloAdmin, express.json({ limit: "4500kb" }), async (req, res) => {
   try {
-    const base64 = String(req.body.datos || "").replace(/^data:[^,]*,/, "");
+    const base64 = soloTexto(req.body.datos).replace(/^data:[^,]*,/, "");
     const buffer = Buffer.from(base64, "base64");
     if (buffer.length === 0) return res.status(400).json({ error: "El archivo está vacío" });
     if (buffer.length > MAX_IMAGEN_BYTES) {
@@ -45,7 +46,7 @@ router.post("/", verificarToken, soloAdmin, express.json({ limit: "4500kb" }), a
     const tipo = detectarTipo(buffer);
     if (!tipo) return res.status(400).json({ error: "El archivo no es una imagen válida (JPG, PNG, WebP o GIF)" });
 
-    const imagen = await Imagen.create({ datos: buffer, tipo, nombre: String(req.body.nombre || "").slice(0, 120) || undefined });
+    const imagen = await Imagen.create({ datos: buffer, tipo, nombre: limpiarLinea(req.body.nombre, 120) || undefined });
     res.status(201).json({ id: imagen.id, url: `/api/imagenes/${imagen.id}` });
   } catch (error) {
     if (error.type === "entity.too.large") return res.status(413).json({ error: "La imagen es demasiado grande" });

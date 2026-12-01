@@ -4,7 +4,7 @@ const Valoracion = require("../models/Valoracion");
 const Recorrido = require("../models/Recorrido");
 const Inscripcion = require("../models/Inscripcion");
 const { verificarToken, exigirCorreoVerificado } = require("../middleware/auth");
-const { limpiar } = require("../config/texto");
+const { soloTexto, limpiar } = require("../config/texto");
 
 const router = express.Router();
 
@@ -80,8 +80,10 @@ router.get("/elegibilidad/:id", verificarToken, async (req, res) => {
 
 router.post("/", verificarToken, exigirCorreoVerificado, async (req, res) => {
   try {
-    const recorrido = String(req.body.recorrido || "");
-    const estrellas = Number(req.body.estrellas);
+    const recorrido = soloTexto(req.body.recorrido);
+    // Solo se acepta un número (o un texto numérico): un arreglo como [5] no cuenta.
+    const bruto = req.body.estrellas;
+    const estrellas = typeof bruto === "number" || (typeof bruto === "string" && bruto.trim() !== "") ? Number(bruto) : NaN;
     const comentario = limpiar(req.body.comentario, 300);
 
     if (!mongoose.isValidObjectId(recorrido)) return res.status(400).json({ error: "Recorrido inválido" });
@@ -95,7 +97,7 @@ router.post("/", verificarToken, exigirCorreoVerificado, async (req, res) => {
     const v = await Valoracion.findOneAndUpdate(
       { usuario: req.usuario._id, recorrido },
       { estrellas, comentario },
-      { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true }
     );
     res.status(201).json(v);
   } catch (error) {

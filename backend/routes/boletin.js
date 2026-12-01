@@ -1,7 +1,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const { limitar } = require("../config/limitador");
-const { EMAIL_VALIDO } = require("../config/texto");
+const { EMAIL_VALIDO, soloTexto } = require("../config/texto");
 const Suscriptor = require("../models/Suscriptor");
 const { enviarCorreo } = require("../config/correo");
 const { correoBienvenida } = require("../config/correosTextos");
@@ -25,10 +25,10 @@ const CATEGORIAS_VALIDAS = [
 const SITIO_URL = () => process.env.SITIO_URL || "https://nodo-cultural.vercel.app";
 
 router.post("/", limitador, async (req, res) => {
-  const email = String(req.body.email || "").trim().toLowerCase().slice(0, 120);
+  const email = soloTexto(req.body.email).trim().toLowerCase().slice(0, 120);
   let categoriasEnviadas = [];
   if (Array.isArray(req.body.categorias)) categoriasEnviadas = req.body.categorias;
-  const categorias = categoriasEnviadas.filter((categoria) => CATEGORIAS_VALIDAS.includes(categoria));
+  const categorias = [...new Set(categoriasEnviadas.filter((categoria) => typeof categoria === "string" && CATEGORIAS_VALIDAS.includes(categoria)))];
 
   if (!EMAIL_VALIDO.test(email)) {
     return res.status(400).json({ error: "Ingresá un correo válido." });
@@ -83,7 +83,7 @@ router.post("/", limitador, async (req, res) => {
 });
 
 router.get("/baja", async (req, res) => {
-  const token = String(req.query.token || "");
+  const token = soloTexto(req.query.token);
   let titulo = "El enlace no es válido";
   let detalle = "Si querés darte de baja, escribinos desde la sección Contacto.";
 

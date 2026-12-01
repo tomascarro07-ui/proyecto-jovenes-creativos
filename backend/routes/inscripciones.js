@@ -6,19 +6,21 @@ const Charla = require("../models/Charla");
 const Recorrido = require("../models/Recorrido");
 const { verificarToken, soloAdmin, exigirCorreoVerificado } = require("../middleware/auth");
 const { campoTraducido } = require("../config/idioma");
-const { limpiar } = require("../config/texto");
+const { soloTexto, limpiarLinea } = require("../config/texto");
 
 const router = express.Router();
 const MODELOS = { taller: Taller, charla: Charla, recorrido: Recorrido };
 
 router.post("/", verificarToken, exigirCorreoVerificado, async (req, res) => {
   try {
-    const tipo = String(req.body.tipo || "");
-    const Modelo = MODELOS[tipo];
-    const idActividad = String(req.body.actividad || "");
+    const tipo = soloTexto(req.body.tipo);
+    // Object.hasOwn: "__proto__", "constructor" o "toString" NO son tipos válidos
+    // (con MODELOS[tipo] a secas devolverían objetos internos de JavaScript).
+    const Modelo = Object.hasOwn(MODELOS, tipo) ? MODELOS[tipo] : undefined;
+    const idActividad = soloTexto(req.body.actividad);
     const cantidad = 1;
-    const nombre = limpiar(req.body.nombre, 80);
-    const telefono = limpiar(req.body.telefono, 20);
+    const nombre = limpiarLinea(req.body.nombre, 80);
+    const telefono = limpiarLinea(req.body.telefono, 20);
 
     if (!Modelo || !mongoose.isValidObjectId(idActividad)) {
       return res.status(400).json({ error: "Actividad inválida" });
@@ -38,7 +40,7 @@ router.post("/", verificarToken, exigirCorreoVerificado, async (req, res) => {
     const actividad = await Modelo.findOneAndUpdate(
       { _id: idActividad, finalizada: false, cupos: { $gte: cantidad } },
       { $inc: { cupos: -cantidad } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!actividad) {
       return res.status(409).json({ error: "No hay cupos suficientes o la actividad ya finalizó" });
@@ -106,7 +108,7 @@ router.get("/mias", verificarToken, async (req, res) => {
 router.get("/actividad/:tipo/:id", verificarToken, soloAdmin, async (req, res) => {
   try {
     const { tipo, id } = req.params;
-    if (!MODELOS[tipo] || !mongoose.isValidObjectId(id)) {
+    if (!Object.hasOwn(MODELOS, tipo) || !mongoose.isValidObjectId(id)) {
       return res.status(400).json({ error: "Actividad inválida" });
     }
     const lista = await Inscripcion.find({ tipo, actividad: id }).sort({ createdAt: 1 });
@@ -129,8 +131,11 @@ router.delete("/:id", verificarToken, async (req, res) => {
       return res.status(403).json({ error: "No podés cancelar esta inscripción" });
     }
 
-    await ins.deleteOne();
-    await MODELOS[ins.tipo].findByIdAndUpdate(ins.actividad, { $inc: { cupos: ins.cantidadPersonas } });
+    // findOneAndDelete borra y avisa si realmente borró algo. Si dos pedidos cancelan a la vez,
+    // solo UNO recibe el documento y devuelve el cupo (antes los dos sumaban y "fabricaban" cupos).
+    const borrada = await Inscripcion.findOneAndDelete({ _id: ins._id });
+    if (!borrada) return res.status(404).json({ error: "No encontrada" });
+    await MODELOS[borrada.tipo].findByIdAndUpdate(borrada.actividad, { $inc: { cupos: borrada.cantidadPersonas } });
     res.json({ mensaje: "Inscripción cancelada" });
   } catch (error) {
     res.status(500).json({ error: "No se pudo cancelar la inscripción" });

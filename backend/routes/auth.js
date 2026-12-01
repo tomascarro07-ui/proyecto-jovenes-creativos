@@ -3,13 +3,13 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const rateLimit = require("express-rate-limit");
 const { limitar } = require("../config/limitador");
-const { EMAIL_VALIDO, limpiar } = require("../config/texto");
+const { EMAIL_VALIDO, soloTexto, limpiar, limpiarLinea } = require("../config/texto");
 const Usuario = require("../models/Usuario");
 const ReinicioContrasenia = require("../models/ReinicioContrasenia");
 const VerificacionCorreo = require("../models/VerificacionCorreo");
 const { iniciarSesion, cerrarSesion } = require("../config/sesion");
 const { validarContrasenia } = require("../config/contrasenia");
-const { verificarToken } = require("../middleware/auth");
+const { verificarToken, cerrarSesionActual } = require("../middleware/auth");
 const { enviarCorreo } = require("../config/correo");
 const { correoVerificacion, correoRestablecer } = require("../config/correosTextos");
 
@@ -21,7 +21,7 @@ const limitadorPorCuenta = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => "cuenta:" + String((req.body && req.body.correo) || "").toLowerCase().trim().slice(0, 120),
+  keyGenerator: (req) => "cuenta:" + soloTexto(req.body && req.body.correo).toLowerCase().trim().slice(0, 120),
   validate: { keyGeneratorIpFallback: false },
   message: { error: "Demasiados intentos con esta cuenta. Probá de nuevo en 15 minutos." },
 });
@@ -39,14 +39,15 @@ function datosPublicos(usuario) {
 }
 router.post("/registro", limitador, async (req, res) => {
   try {
-    const correo = String(req.body.correo || "").toLowerCase().trim();
-    const contrasenia = String(req.body.contrasenia || "");
-    const nombre = limpiar(req.body.nombre, 40);
+    const correo = soloTexto(req.body.correo).toLowerCase().trim();
+    const contrasenia = soloTexto(req.body.contrasenia);
+    const nombre = limpiarLinea(req.body.nombre, 40);
 
+    // Primero el largo y recién después la forma: así nunca se analiza un texto gigante.
+    if (correo.length > 60) return res.status(400).json({ error: "El correo es demasiado largo" });
     if (!EMAIL_VALIDO.test(correo)) {
       return res.status(400).json({ error: "Correo inválido" });
     }
-    if (correo.length > 60) return res.status(400).json({ error: "El correo es demasiado largo" });
     const errorContrasenia = validarContrasenia(contrasenia);
     if (errorContrasenia) return res.status(400).json({ error: errorContrasenia });
     if (!nombre) {
@@ -59,8 +60,8 @@ router.post("/registro", limitador, async (req, res) => {
     const usuario = await Usuario.create({
       correo,
       nombre,
-      apellido: limpiar(req.body.apellido, 40),
-      fechaNacimiento: limpiar(req.body.fechaNacimiento, 10),
+      apellido: limpiarLinea(req.body.apellido, 40),
+      fechaNacimiento: limpiarLinea(req.body.fechaNacimiento, 10),
       contrasenia: await bcrypt.hash(contrasenia, 12),
       esAdministrador: false,
       pendienteVerificacion: true,
@@ -79,17 +80,53 @@ router.post("/registro", limitador, async (req, res) => {
   }
 });
 
+const MAX_FALLOS_POR_CUENTA = 10;
+const MINUTOS_BLOQUEO = 15;
+
+// Anota un intento fallido. Los fallos cuentan dentro de una ventana de 15 minutos; al llegar
+// a 10 la cuenta queda bloqueada otros 15 minutos. Se hace con operaciones atómicas de la base.
+async function registrarFalloDeLogin(usuario) {
+  const ventana = MINUTOS_BLOQUEO * 60 * 1000;
+  const ahora = Date.now();
+  if (!usuario.ultimoFalloEn || ahora - usuario.ultimoFalloEn.getTime() > ventana) {
+    await Usuario.updateOne({ _id: usuario._id }, { $set: { intentosFallidos: 1, ultimoFalloEn: new Date(ahora) } });
+    return;
+  }
+  const actualizado = await Usuario.findOneAndUpdate(
+    { _id: usuario._id },
+    { $inc: { intentosFallidos: 1 }, $set: { ultimoFalloEn: new Date(ahora) } },
+    { returnDocument: "after" }
+  ).select("+intentosFallidos");
+  if (actualizado && actualizado.intentosFallidos >= MAX_FALLOS_POR_CUENTA) {
+    await Usuario.updateOne(
+      { _id: usuario._id },
+      { $set: { bloqueadoHasta: new Date(ahora + ventana), intentosFallidos: 0, ultimoFalloEn: null } }
+    );
+  }
+}
+
 router.post("/login", limitador, limitadorPorCuenta, async (req, res) => {
   try {
-    const correo = String(req.body.correo || "").toLowerCase().trim();
-    const contrasenia = String(req.body.contrasenia || "");
-    const usuario = await Usuario.findOne({ correo }).select("+contrasenia");
+    const correo = soloTexto(req.body.correo).toLowerCase().trim().slice(0, 120);
+    const contrasenia = soloTexto(req.body.contrasenia).slice(0, 200);
+    const usuario = await Usuario.findOne({ correo }).select("+contrasenia +intentosFallidos +ultimoFalloEn +bloqueadoHasta");
+
+    // Cuenta bloqueada por demasiados intentos: se rechaza ANTES de mirar la contraseña,
+    // así ni siquiera la clave correcta entra mientras dura el bloqueo.
+    if (usuario && usuario.bloqueadoHasta && usuario.bloqueadoHasta.getTime() > Date.now()) {
+      await bcrypt.compare(contrasenia, HASH_FALSO);
+      return res.status(429).json({ error: "Demasiados intentos con esta cuenta. Probá de nuevo en 15 minutos." });
+    }
 
     let hashAComparar = HASH_FALSO;
     if (usuario) hashAComparar = usuario.contrasenia;
     const contraseniaCorrecta = await bcrypt.compare(contrasenia, hashAComparar);
     if (!usuario || !contraseniaCorrecta) {
+      if (usuario) await registrarFalloDeLogin(usuario);
       return res.status(401).json({ error: "Los datos ingresados son incorrectos" });
+    }
+    if (usuario.intentosFallidos > 0 || usuario.bloqueadoHasta) {
+      await Usuario.updateOne({ _id: usuario._id }, { $set: { intentosFallidos: 0, ultimoFalloEn: null, bloqueadoHasta: null } });
     }
     res.json(iniciarSesion(res, usuario, datosPublicos(usuario)));
   } catch (error) {
@@ -110,20 +147,20 @@ router.patch("/yo", verificarToken, async (req, res) => {
     const datos = req.body;
 
     if (datos.nombre !== undefined) {
-      const nombre = limpiar(datos.nombre, 40);
+      const nombre = limpiarLinea(datos.nombre, 40);
       if (!nombre) return res.status(400).json({ error: "El nombre no puede estar vacío" });
       usuario.nombre = nombre;
     }
-    if (datos.apellido !== undefined) usuario.apellido = limpiar(datos.apellido, 40);
+    if (datos.apellido !== undefined) usuario.apellido = limpiarLinea(datos.apellido, 40);
     if (datos.bio !== undefined) usuario.bio = limpiar(datos.bio, 200);
-    if (datos.fechaNacimiento !== undefined) usuario.fechaNacimiento = limpiar(datos.fechaNacimiento, 10);
+    if (datos.fechaNacimiento !== undefined) usuario.fechaNacimiento = limpiarLinea(datos.fechaNacimiento, 10);
     if (datos.telefono !== undefined) {
-      const telefono = limpiar(datos.telefono, 21);
+      const telefono = limpiarLinea(datos.telefono, 21);
       if (!TEL_OK.test(telefono)) return res.status(400).json({ error: "Teléfono inválido" });
       usuario.telefono = telefono;
     }
     if (datos.foto !== undefined) {
-      const foto = String(datos.foto);
+      const foto = soloTexto(datos.foto);
       if (foto !== "" && (foto.length > 70000 || !FOTO_OK.test(foto))) {
         return res.status(400).json({ error: "La foto no es válida o pesa demasiado" });
       }
@@ -139,8 +176,8 @@ router.patch("/yo", verificarToken, async (req, res) => {
 
 router.patch("/contrasenia", limitador, verificarToken, async (req, res) => {
   try {
-    const actual = String(req.body.actual || "");
-    const nueva = String(req.body.nueva || "");
+    const actual = soloTexto(req.body.actual).slice(0, 200);
+    const nueva = soloTexto(req.body.nueva);
     const errorNueva = validarContrasenia(nueva, true);
     if (errorNueva) return res.status(400).json({ error: errorNueva });
     const usuario = await Usuario.findById(req.usuario._id).select("+contrasenia");
@@ -157,6 +194,7 @@ router.patch("/contrasenia", limitador, verificarToken, async (req, res) => {
 });
 
 const MINUTOS_VALIDEZ = 30;
+const ESPERA_ENTRE_CORREOS_MS = 2 * 60 * 1000;
 
 const limitadorRecuperacion = limitar({ max: 5, mensaje: "Demasiados intentos. Probá de nuevo en 15 minutos." });
 
@@ -172,13 +210,18 @@ router.post("/olvide-contrasenia", limitadorRecuperacion, async (req, res) => {
     mensaje: "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña. Revisá también la carpeta de spam.",
   };
   try {
-    const correo = String(req.body.correo || "").toLowerCase().trim();
-    if (!EMAIL_VALIDO.test(correo)) {
+    const correo = soloTexto(req.body.correo).toLowerCase().trim();
+    if (correo.length > 120 || !EMAIL_VALIDO.test(correo)) {
       return res.status(400).json({ error: "Correo inválido" });
     }
 
     const usuario = await Usuario.findOne({ correo });
-    if (usuario) {
+    // Antes de mandar otro correo se mira si ya se mandó uno hace menos de 2 minutos para
+    // esa misma cuenta. Así nadie puede usar este formulario (ni desde muchas IP distintas)
+    // para llenarle la bandeja de entrada a otra persona. La respuesta es igual en todos los casos.
+    const previo = usuario ? await ReinicioContrasenia.findOne({ usuario: usuario._id }) : null;
+    const enfriando = previo && previo.expira.getTime() - MINUTOS_VALIDEZ * 60 * 1000 > Date.now() - ESPERA_ENTRE_CORREOS_MS;
+    if (usuario && !enfriando) {
       await ReinicioContrasenia.deleteMany({ usuario: usuario._id });
 
       const token = crypto.randomBytes(32).toString("hex");
@@ -202,8 +245,8 @@ router.post("/olvide-contrasenia", limitadorRecuperacion, async (req, res) => {
 
 router.post("/restablecer-contrasenia", limitadorRecuperacion, async (req, res) => {
   try {
-    const token = String(req.body.token || "");
-    const nueva = String(req.body.nueva || "");
+    const token = soloTexto(req.body.token);
+    const nueva = soloTexto(req.body.nueva);
     if (!/^[a-f0-9]{64}$/.test(token)) {
       return res.status(400).json({ error: "El enlace no es válido o ya venció. Pedí uno nuevo." });
     }
@@ -224,8 +267,11 @@ router.post("/restablecer-contrasenia", limitadorRecuperacion, async (req, res) 
     }
     usuario.contrasenia = await bcrypt.hash(nueva, 12);
     usuario.contraseniaCambiadaEn = new Date(Math.floor(Date.now() / 1000) * 1000);
+    // Quien recibió el enlace en su correo demostró ser dueño de esa casilla.
+    usuario.pendienteVerificacion = false;
     await usuario.save();
     await ReinicioContrasenia.deleteMany({ usuario: usuario._id });
+    await Usuario.updateOne({ _id: usuario._id }, { $set: { intentosFallidos: 0, ultimoFalloEn: null, bloqueadoHasta: null } });
 
     res.json({ mensaje: "Contraseña actualizada. Ya podés iniciar sesión." });
   } catch (error) {
@@ -233,7 +279,13 @@ router.post("/restablecer-contrasenia", limitadorRecuperacion, async (req, res) 
   }
 });
 
-router.post("/salir", (req, res) => {
+router.post("/salir", async (req, res) => {
+  // Además de borrar la cookie, el token que llegó queda anulado en el servidor.
+  try {
+    await cerrarSesionActual(req);
+  } catch (error) {
+    console.error("No se pudo anular la sesión:", error.message);
+  }
   cerrarSesion(res);
   res.json({ mensaje: "Sesión cerrada" });
 });
@@ -259,7 +311,7 @@ async function enviarVerificacion(usuario, idioma) {
 
 router.post("/verificar-correo", limitadorVerificacion, async (req, res) => {
   try {
-    const token = String(req.body.token || "");
+    const token = soloTexto(req.body.token);
     const error = { error: "El enlace no es válido o ya venció. Pedí uno nuevo desde tu cuenta." };
     if (!/^[a-f0-9]{64}$/.test(token)) return res.status(400).json(error);
 
@@ -281,6 +333,10 @@ router.post("/reenviar-verificacion", limitadorVerificacion, verificarToken, asy
   try {
     if (req.usuario.pendienteVerificacion !== true) {
       return res.json({ mensaje: "Tu correo ya está confirmado.", correoVerificado: true });
+    }
+    const previo = await VerificacionCorreo.findOne({ usuario: req.usuario._id });
+    if (previo && previo.expira.getTime() - HORAS_VERIFICACION * 60 * 60 * 1000 > Date.now() - 60 * 1000) {
+      return res.status(429).json({ error: "Demasiados intentos. Probá de nuevo en 15 minutos." });
     }
     await enviarVerificacion(req.usuario, req.idioma);
     res.json({ mensaje: "Te enviamos un correo nuevo. Revisá también la carpeta de spam." });

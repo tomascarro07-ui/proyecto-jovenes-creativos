@@ -1,6 +1,6 @@
 const express = require("express");
 const { limitar } = require("../config/limitador");
-const { EMAIL_VALIDO, limpiar } = require("../config/texto");
+const { EMAIL_VALIDO, soloTexto, limpiarLinea } = require("../config/texto");
 const { enviarCorreo, escaparHTML } = require("../config/correo");
 
 const router = express.Router();
@@ -16,9 +16,9 @@ const MOTIVOS = {
 
 function manejarContacto({ validarExtra, armar, mensajeGracias }) {
   return async (req, res) => {
-    const nombre = limpiar(req.body.nombre, 60);
-    const email = limpiar(req.body.email, 120).toLowerCase();
-    const mensaje = String(req.body.mensaje || "").trim().slice(0, 2000);
+    const nombre = limpiarLinea(req.body.nombre, 60);
+    const email = limpiarLinea(req.body.email, 120).toLowerCase();
+    const mensaje = soloTexto(req.body.mensaje).trim().slice(0, 2000);
 
     if (!nombre || !mensaje) return res.status(400).json({ error: "Completá tu nombre y el mensaje." });
     if (!EMAIL_VALIDO.test(email)) return res.status(400).json({ error: "El correo no es válido." });
@@ -59,7 +59,7 @@ router.post(
   manejarContacto({
     mensajeGracias: "¡Gracias! Recibimos tu consulta y te vamos a responder pronto.",
     armar: ({ nombre, req }) => {
-      const actividad = limpiar(req.actividad, 150);
+      const actividad = limpiarLinea(req.actividad, 150);
       let asunto = `Consulta web de ${nombre}`;
       let extra = [];
       if (actividad) {
@@ -77,11 +77,11 @@ router.post(
   manejarContacto({
     mensajeGracias: "¡Gracias! Recibimos tu consulta y te vamos a responder pronto.",
     validarExtra: (cuerpo) => {
-      if (MOTIVOS[limpiar(cuerpo.motivo, 60)]) return "";
+      if (Object.hasOwn(MOTIVOS, limpiarLinea(cuerpo.motivo, 60))) return "";
       return "Elegí un motivo de la lista.";
     },
     armar: ({ nombre, req }) => {
-      const motivo = MOTIVOS[limpiar(req.motivo, 60)];
+      const motivo = MOTIVOS[limpiarLinea(req.motivo, 60)];
       return { asunto: `Sudamtex: ${motivo} (${nombre})`, titulo: "Nueva consulta desde Sudamtex", extra: [["Motivo", motivo]] };
     },
   })

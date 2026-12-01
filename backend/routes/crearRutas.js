@@ -71,7 +71,7 @@ function crearRutas(Modelo, { nombre, campos, camposEditables = campos, traducib
       const quitar = traduccionesObsoletas(item, cambios, traducibles);
       if (Object.keys(quitar).length > 0) operacion.$unset = quitar;
 
-      const actualizado = await Modelo.findByIdAndUpdate(item._id, operacion, { new: true, runValidators: true });
+      const actualizado = await Modelo.findByIdAndUpdate(item._id, operacion, { returnDocument: "after", runValidators: true });
       await traducirDocumento(Modelo, item._id, CAMPOS_AUTO[nombre] || []);
       if (TIPO_INSCRIPCION[nombre] && cambios.titulo && cambios.titulo !== item.titulo) {
         await Inscripcion.updateMany({ tipo: TIPO_INSCRIPCION[nombre], actividad: item._id }, { tituloActividad: cambios.titulo });
@@ -157,7 +157,7 @@ function crearRutas(Modelo, { nombre, campos, camposEditables = campos, traducib
         cambios = { museo: null, lat, lng };
       }
 
-      const item = await Modelo.findByIdAndUpdate(req.params.id, cambios, { new: true, runValidators: true });
+      const item = await Modelo.findByIdAndUpdate(req.params.id, cambios, { returnDocument: "after", runValidators: true });
       if (!item) return res.status(404).json({ error: "No encontrado" });
       res.json(item);
     } catch (error) {

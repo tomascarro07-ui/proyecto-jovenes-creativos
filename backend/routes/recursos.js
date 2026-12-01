@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Recurso = require("../models/Recurso");
 const crearRutas = require("./crearRutas");
 const { verificarToken, soloAdmin } = require("../middleware/auth");
+const { soloTexto, limpiarLinea } = require("../config/texto");
 const { traduccionesObsoletas } = require("../config/edicion");
 const { traducirDocumento, CAMPOS_AUTO } = require("../config/autotraduccion");
 
@@ -42,7 +43,7 @@ router.get("/:id/archivo", async (req, res) => {
 });
 
 function procesarPdf(body) {
-  const base64 = String(body.pdf).replace(/^data:[^,]*,/, "");
+  const base64 = soloTexto(body.pdf).replace(/^data:[^,]*,/, "");
   const buffer = Buffer.from(base64, "base64");
   if (buffer.length === 0) return { codigo: 400, error: "El archivo está vacío" };
   if (buffer.length > MAX_PDF_BYTES) {
@@ -51,7 +52,7 @@ function procesarPdf(body) {
   if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
     return { codigo: 400, error: "El archivo no es un PDF válido" };
   }
-  return { buffer, nombre: String(body.pdfNombre || "").slice(0, 120) || undefined };
+  return { buffer, nombre: limpiarLinea(body.pdfNombre, 120) || undefined };
 }
 
 router.post("/", verificarToken, soloAdmin, express.json({ limit: "4500kb" }), async (req, res) => {
@@ -108,7 +109,7 @@ router.put("/:id", verificarToken, soloAdmin, express.json({ limit: "4500kb" }),
     const operacion = { $set: cambios };
     const quitar = traduccionesObsoletas(recurso, cambios, ["titulo", "categoria", "descripcion", "fuente"]);
     if (Object.keys(quitar).length > 0) operacion.$unset = quitar;
-    const actualizado = await Recurso.findByIdAndUpdate(recurso._id, operacion, { new: true, runValidators: true });
+    const actualizado = await Recurso.findByIdAndUpdate(recurso._id, operacion, { returnDocument: "after", runValidators: true });
     await traducirDocumento(Recurso, recurso._id, CAMPOS_AUTO.recursos);
     const salida = actualizado.toJSON();
     delete salida.pdf;

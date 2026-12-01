@@ -83,6 +83,7 @@ module.exports = {
   "No se pudo conectar a la base de datos": ["Could not connect to the database", "Não foi possível conectar ao banco de dados"],
   "El servidor funciona": ["The server is running", "O servidor está funcionando"],
   "Demasiados intentos con esta cuenta. Probá de nuevo en 15 minutos.": ["Too many attempts on this account. Please try again in 15 minutes.", "Muitas tentativas nesta conta. Tente novamente em 15 minutos."],
+  "Esa contraseña es muy fácil de adivinar. Elegí otra más original.": ["That password is too easy to guess. Please choose a more original one.", "Essa senha é muito fácil de adivinhar. Escolha uma mais original."],
   "La contraseña es demasiado larga (máximo 72 caracteres).": ["The password is too long (72 characters maximum).", "A senha é muito longa (máximo de 72 caracteres)."],
   "Demasiadas solicitudes. Esperá un momento.": ["Too many requests. Please wait a moment.", "Muitas solicitações. Aguarde um momento."],
   "El pedido no es válido": ["The request is not valid", "A solicitação não é válida"],

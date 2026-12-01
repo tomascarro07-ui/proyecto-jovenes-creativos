@@ -13,7 +13,8 @@
     "sedes": "node seed/asignarSedes.js",
     "traducir": "node seed/traducir.js",
     "traducir:faltantes": "node seed/traducirFaltantes.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "demo": "node seed/crearDemo.js"
   },
   "keywords": [],
   "author": "",

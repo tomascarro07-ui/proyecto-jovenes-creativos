@@ -6,6 +6,7 @@ const Taller = require("../models/Taller");
 const Recorrido = require("../models/Recorrido");
 const Recurso = require("../models/Recurso");
 const { campoTraducido, traducirDato } = require("../config/idioma");
+const { soloTexto } = require("../config/texto");
 
 const router = express.Router();
 
@@ -91,13 +92,13 @@ function puntuar(item, tokens, frase) {
 
 router.get("/", limitador, async (req, res) => {
   try {
-    const frase = normalizar(String(req.query.q || "").slice(0, 80)).replace(/\s+/g, " ").trim();
+    const frase = normalizar(soloTexto(req.query.q).slice(0, 80)).replace(/\s+/g, " ").trim();
     let tokens = [];
     if (frase) tokens = frase.split(" ");
-    const tiposPedidos = String(req.query.tipo || "").split(",").filter((tipo) => TIPOS.includes(tipo));
+    const tiposPedidos = soloTexto(req.query.tipo).split(",").filter((tipo) => TIPOS.includes(tipo));
     let tipos = TIPOS;
     if (tiposPedidos.length > 0) tipos = tiposPedidos;
-    const categoria = normalizar(String(req.query.categoria || "").slice(0, 60));
+    const categoria = normalizar(soloTexto(req.query.categoria).slice(0, 60));
     const ocultarFinalizadas = req.query.ocultarFinalizadas === "1";
 
     const idioma = req.idioma;

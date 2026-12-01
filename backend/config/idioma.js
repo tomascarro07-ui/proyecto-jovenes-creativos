@@ -5,7 +5,7 @@ const POSICION = { en: 0, pt: 1 };
 
 function idiomaDe(req) {
   const pedido = (req.query && req.query.idioma) || (req.body && req.body.idioma) || "";
-  const codigo = String(pedido).toLowerCase().slice(0, 2);
+  const codigo = typeof pedido === "string" ? pedido.toLowerCase().slice(0, 2) : "";
   if (IDIOMAS.includes(codigo)) return codigo;
   return "es";
 }

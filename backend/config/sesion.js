@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 
 const NOMBRE_COOKIE = "nc_sesion";
@@ -6,7 +7,7 @@ const DURACION_MS = 2 * 60 * 60 * 1000;
 const usaCookie = () => process.env.AUTH_COOKIE === "1";
 
 function crearToken(usuario) {
-  return jwt.sign({ id: usuario._id }, process.env.JWT_SECRET, { expiresIn: "2h", algorithm: "HS256" });
+  return jwt.sign({ id: usuario._id }, process.env.JWT_SECRET, { expiresIn: "2h", algorithm: "HS256", jwtid: crypto.randomUUID() });
 }
 
 function opcionesCookie() {
