@@ -11,7 +11,7 @@ import FichaMapa from '../components/mapa/FichaMapa'
 import {
   ACTIVIDADES, CENTRO_COLONIA, LIMITES_COLONIA, capaBase, capaCalles, porFecha,
 } from '../utils/leaflet'
-import { agruparPuntos, construirRutas, diaActual, masCercanos, sugerirMuseo } from '../utils/mapa'
+import { agruparPuntos, construirRutas, diaActual, distanciaMetros, masCercanos, sugerirMuseo } from '../utils/mapa'
 import '../css/mapa.css'
 
 const TIPOS = Object.keys(ACTIVIDADES)
@@ -122,7 +122,7 @@ function Mapa() {
   useEffect(() => {
     const L = window.L
     const mapa = L.map(contenedorRef.current, {
-      center: CENTRO_COLONIA, zoom: 15, minZoom: 12, maxZoom: 18, maxBounds: LIMITES_COLONIA, maxBoundsViscosity: 0.9,
+      center: CENTRO_COLONIA, zoom: 15, minZoom: 12, maxZoom: 19, maxBounds: LIMITES_COLONIA, maxBoundsViscosity: 0.9,
     })
     capaBase().addTo(mapa)
     capasRef.current = { marcadores: L.layerGroup().addTo(mapa), ruta: L.layerGroup().addTo(mapa), calles: capaCalles() }
@@ -171,8 +171,8 @@ function Mapa() {
         icon: L.divIcon({
           className: 'mx-pin-wrap',
           html: `<div class="mx-pin mx-t--${rep.tipo}"><i class="fa-solid ${ACTIVIDADES[rep.tipo].icono}" aria-hidden="true"></i>${insignia > 0 ? `<span class="mx-pin__n">${insignia}</span>` : ''}${visitado ? '<span class="mx-pin__ok"><i class="fa-solid fa-check" aria-hidden="true"></i></span>' : ''}</div>`,
-          iconSize: [48, 48],
-          iconAnchor: [24, 24],
+          iconSize: [42, 42],
+          iconAnchor: [21, 21],
         }),
         title: tituloDelPin,
         riseOnHover: true,
@@ -214,7 +214,7 @@ function Mapa() {
           className: 'mx-parada-wrap',
           html: `<span class="mx-parada" style="--mx-ruta:${rutaActiva.color}">${i + 1}</span>`,
           iconSize: [24, 24],
-          iconAnchor: [-6, 36],
+          iconAnchor: [26, 32],
         }),
         zIndexOffset: 1200,
         keyboard: false,
@@ -226,7 +226,7 @@ function Mapa() {
       })
       numero.addTo(ruta)
     })
-    mapa.fitBounds(trazo, { padding: [90, 90], maxZoom: 17 })
+    mapa.fitBounds(trazo, { padding: [90, 90], maxZoom: 18 })
   }, [rutaActiva])
 
   useEffect(() => {
@@ -236,8 +236,12 @@ function Mapa() {
     if (puntoFoco) {
       mapa.setView([puntoFoco.lat, puntoFoco.lng], 17)
     } else {
-      const coords = visibles.map((punto) => [punto.lat, punto.lng])
-      if (coords.length) mapa.fitBounds(coords, { padding: [70, 70], maxZoom: 16 })
+      // Encuadramos el casco histórico, donde está casi todo. Si un punto queda lejos (a más de 1,2 km del centro)
+      // no alejamos todo el mapa por él: se llega a ese punto moviendo el mapa o desde la lista de rutas.
+      const centro = { lat: CENTRO_COLONIA[0], lng: CENTRO_COLONIA[1] }
+      const cerca = visibles.filter((punto) => distanciaMetros(centro, punto) <= 1200)
+      const coords = (cerca.length >= 3 ? cerca : visibles).map((punto) => [punto.lat, punto.lng])
+      if (coords.length) mapa.fitBounds(coords, { padding: [60, 60], maxZoom: 17 })
     }
   }, [lista, puntoFoco, visibles])
 

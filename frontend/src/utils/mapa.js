@@ -6,7 +6,7 @@ const METROS_POR_MINUTO = 80
 const RADIO_RUTAS_METROS = 1200
 const RADIO_TIERRA = 6371000
 
-export const COLORES_RUTA = ['#D2461F', '#2574A9', '#1F8456', '#8E5BB5', '#B07A00']
+export const COLORES_RUTA = ['#B5532F', '#3B5F7A', '#3F6F50', '#7A5A8A', '#8A6A1F']
 
 export function distanciaMetros(a, b) {
   const rad = (grados) => (grados * Math.PI) / 180

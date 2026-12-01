@@ -1,19 +1,20 @@
 import { tt } from '../i18n/motor'
 export const CENTRO_COLONIA = [-34.4715, -57.852]
 export const LIMITES_COLONIA = [[-34.6, -58.05], [-34.3, -57.6]]
-const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/'
-const ESRI_ATRIBUCION = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors'
+// Mapa base: CARTO "Positron" (datos de OpenStreetMap). Es gris claro y sobrio, y sus teselas existen hasta el
+// zoom 20 y en versión @2x para pantallas de alta densidad ({r}), por eso las calles se ven nítidas al acercar.
+// (Antes usábamos Esri, que solo llega al zoom 16: al acercar más, el navegador estiraba la imagen y se pixelaba.)
+const CARTO = 'https://{s}.basemaps.cartocdn.com/'
+const CARTO_ATRIBUCION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+const OPCIONES_CARTO = { subdomains: 'abcd', maxNativeZoom: 20, maxZoom: 20 }
 
 export function capaBase() {
-  return window.L.tileLayer(ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 16, maxZoom: 18, attribution: ESRI_ATRIBUCION,
-  })
+  return window.L.tileLayer(CARTO + 'light_nolabels/{z}/{x}/{y}{r}.png', { ...OPCIONES_CARTO, attribution: CARTO_ATRIBUCION })
 }
 
+// Nombres de calles y lugares: capa aparte para poder prenderla y apagarla.
 export function capaCalles() {
-  return window.L.tileLayer(ESRI + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-    maxNativeZoom: 16, maxZoom: 18, pane: 'shadowPane',
-  })
+  return window.L.tileLayer(CARTO + 'light_only_labels/{z}/{x}/{y}{r}.png', { ...OPCIONES_CARTO, pane: 'shadowPane' })
 }
 
 const SIN_IMAGEN = 'IMAGEN_MUSEO'
