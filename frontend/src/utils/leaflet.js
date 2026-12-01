@@ -1,20 +1,23 @@
 import { tt } from '../i18n/motor'
 export const CENTRO_COLONIA = [-34.4715, -57.852]
 export const LIMITES_COLONIA = [[-34.6, -58.05], [-34.3, -57.6]]
-// Mapa base: CARTO "Positron" (datos de OpenStreetMap). Es gris claro y sobrio, y sus teselas existen hasta el
-// zoom 20 y en versión @2x para pantallas de alta densidad ({r}), por eso las calles se ven nítidas al acercar.
-// (Antes usábamos Esri, que solo llega al zoom 16: al acercar más, el navegador estiraba la imagen y se pixelaba.)
-const CARTO = 'https://{s}.basemaps.cartocdn.com/'
-const CARTO_ATRIBUCION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-const OPCIONES_CARTO = { subdomains: 'abcd', maxNativeZoom: 20, maxZoom: 20 }
+// Mapa base: Esri "World Street Map" (datos de OpenStreetMap y otras fuentes). No pide clave y tiene teselas reales hasta
+// el zoom 19, así que las calles se ven nítidas al acercar. Con detectRetina, las pantallas de alta densidad piden
+// la teselas del nivel siguiente. (La capa gris claro que usábamos antes solo llega al zoom 16: al acercar más, el
+// navegador estiraba la imagen y se pixelaba. CARTO se probó y pide clave de API desde 2025, por eso no se usa.)
+// Para cambiar de proveedor alcanza con tocar este archivo: el resto del sitio solo llama a capaBase().
+const ESRI_ATRIBUCION = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors'
 
 export function capaBase() {
-  return window.L.tileLayer(CARTO + 'light_nolabels/{z}/{x}/{y}{r}.png', { ...OPCIONES_CARTO, attribution: CARTO_ATRIBUCION })
+  return window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 19, maxZoom: 19, detectRetina: true, attribution: ESRI_ATRIBUCION, className: 'nc-base-suave',
+  })
 }
 
-// Nombres de calles y lugares: capa aparte para poder prenderla y apagarla.
+// Esta base ya trae los nombres de calles dibujados, por eso esta capa quedó vacía. Se deja para que
+// MuseoDetalle y el selector de ubicación del admin sigan funcionando sin cambios.
 export function capaCalles() {
-  return window.L.tileLayer(CARTO + 'light_only_labels/{z}/{x}/{y}{r}.png', { ...OPCIONES_CARTO, pane: 'shadowPane' })
+  return window.L.layerGroup()
 }
 
 const SIN_IMAGEN = 'IMAGEN_MUSEO'

@@ -9,7 +9,7 @@ import RutasMapa from '../components/mapa/RutasMapa'
 import SugerenciaMapa from '../components/mapa/SugerenciaMapa'
 import FichaMapa from '../components/mapa/FichaMapa'
 import {
-  ACTIVIDADES, CENTRO_COLONIA, LIMITES_COLONIA, capaBase, capaCalles, porFecha,
+  ACTIVIDADES, CENTRO_COLONIA, LIMITES_COLONIA, capaBase, porFecha,
 } from '../utils/leaflet'
 import { agruparPuntos, construirRutas, diaActual, distanciaMetros, masCercanos, sugerirMuseo } from '../utils/mapa'
 import '../css/mapa.css'
@@ -26,14 +26,13 @@ function Mapa() {
 
   const [tiposActivos, setTiposActivos] = useState(() => new Set(TIPOS))
   const [finalizadasManual, setFinalizadasManual] = useState(null)
-  const [nombresDeCalles, setNombresDeCalles] = useState(false)
   const [claveManual, setClaveManual] = useState(undefined)
   const [rutaId, setRutaId] = useState(null)
 
   const zonaMapaRef = useRef(null)
   const contenedorRef = useRef(null)
   const mapaRef = useRef(null)
-  const capasRef = useRef({ marcadores: null, ruta: null, calles: null })
+  const capasRef = useRef({ marcadores: null, ruta: null })
   const marcadoresRef = useRef(new Map())
   const encuadrado = useRef(false)
 
@@ -125,7 +124,7 @@ function Mapa() {
       center: CENTRO_COLONIA, zoom: 15, minZoom: 12, maxZoom: 19, maxBounds: LIMITES_COLONIA, maxBoundsViscosity: 0.9,
     })
     capaBase().addTo(mapa)
-    capasRef.current = { marcadores: L.layerGroup().addTo(mapa), ruta: L.layerGroup().addTo(mapa), calles: capaCalles() }
+    capasRef.current = { marcadores: L.layerGroup().addTo(mapa), ruta: L.layerGroup().addTo(mapa) }
     mapa.on('click', () => setClaveManual(null))
     mapaRef.current = mapa
     // El mapa ocupa lo que le deja la página: si cambia de tamaño (pantalla, rotación) hay que avisarle a Leaflet.
@@ -138,14 +137,6 @@ function Mapa() {
       encuadrado.current = false
     }
   }, [])
-
-  useEffect(() => {
-    const mapa = mapaRef.current
-    const { calles } = capasRef.current
-    if (!mapa || !calles) return
-    if (nombresDeCalles) calles.addTo(mapa)
-    else mapa.removeLayer(calles)
-  }, [nombresDeCalles])
 
   useEffect(() => {
     const L = window.L
@@ -280,8 +271,6 @@ function Mapa() {
           onTipo={alternarTipo}
           finalizadas={finalizadas}
           onFinalizadas={(valor) => { setClaveManual(null); setFinalizadasManual(valor) }}
-          calles={nombresDeCalles}
-          onCalles={setNombresDeCalles}
         />
         <div className="mx-extras">
           <RutasMapa rutas={rutas} activa={rutaActiva} onElegir={elegirRuta} onParada={enfocarMuseo} />
