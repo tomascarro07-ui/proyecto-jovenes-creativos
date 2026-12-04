@@ -43,7 +43,7 @@ function normalizarRutas(dato) {
   if (dato && typeof dato === 'object') {
     const copia = {}
     for (const clave of Object.keys(dato)) {
-      if (clave === 'galeria' && Array.isArray(dato[clave])) copia[clave] = dato[clave].map(rutaPublica)
+      if ((clave === 'galeria' || clave === 'imagenes') && Array.isArray(dato[clave])) copia[clave] = dato[clave].map(rutaPublica)
       else copia[clave] = clave === 'imagen' || clave === 'archivo' ? rutaPublica(dato[clave]) : normalizarRutas(dato[clave])
     }
     return copia
@@ -110,6 +110,8 @@ export const api = {
   museos: () => pedirApi('/museos'),
   museo: (id) => pedirApi('/museos/' + encodeURIComponent(id)),
   recursos: () => pedirApi('/recursos'),
+  boletines: () => pedirApi('/boletines'),
+  numeroBoletin: (numero) => pedirApi('/boletines/numero/' + encodeURIComponent(numero)),
   mapa: () => pedirApi('/mapa'),
   buscar: (consulta) => pedirApi('/buscar' + (consulta ? '?' + consulta : '')),
 
@@ -134,6 +136,8 @@ export const admin = {
   finalizada: (seccion, id) => pedirApi('/' + seccion + '/' + encodeURIComponent(id) + '/finalizada', { method: 'PATCH' }),
   editar: (seccion, id, datos) => pedirApi('/' + seccion + '/' + encodeURIComponent(id), { method: 'PUT', body: datos }),
   subirImagen: (datos, nombre) => pedirApi('/imagenes', { method: 'POST', body: { datos, nombre } }),
+  boletinesTodos: () => pedirApi('/boletines/admin/todos'),
+  publicado: (id) => pedirApi('/boletines/' + encodeURIComponent(id) + '/publicado', { method: 'PATCH' }),
   resumen: () => pedirApi('/admin/resumen'),
   traducirPendientes: () => pedirApi('/admin/traducir-pendientes', { method: 'POST', body: {} }),
   destacada: (seccion, id) => pedirApi('/' + seccion + '/' + encodeURIComponent(id) + '/destacada', { method: 'PATCH' }),

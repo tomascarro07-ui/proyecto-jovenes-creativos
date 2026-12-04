@@ -16,6 +16,8 @@ const RecorridoDetalle = lazy(() => import('./pages/RecorridoDetalle'))
 const Calendario = lazy(() => import('./pages/Calendario'))
 const Mapa = lazy(() => import('./pages/Mapa'))
 const Recursos = lazy(() => import('./pages/Recursos'))
+const Boletines = lazy(() => import('./pages/Boletines'))
+const BoletinLector = lazy(() => import('./pages/BoletinLector'))
 const Buscar = lazy(() => import('./pages/Buscar'))
 const Nosotros = lazy(() => import('./pages/Nosotros'))
 const Contacto = lazy(() => import('./pages/Contacto'))
@@ -50,6 +52,8 @@ function App() {
             <Route path="/calendario" element={<Calendario />} />
             <Route path="/mapa" element={<Mapa />} />
             <Route path="/recursos" element={<Recursos />} />
+            <Route path="/boletines" element={<Boletines />} />
+            <Route path="/boletines/:numero" element={<BoletinLector />} />
             <Route path="/buscar" element={<Buscar />} />
             <Route path="/nosotros" element={<Nosotros />} />
             <Route path="/contacto" element={<Contacto />} />

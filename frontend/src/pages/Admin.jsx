@@ -9,6 +9,7 @@ import DialogoConfirmar from '../components/admin/DialogoConfirmar'
 import DialogoInscriptos from '../components/admin/DialogoInscriptos'
 import DialogoLugar from '../components/admin/DialogoLugar'
 import DialogoUbicacion from '../components/admin/DialogoUbicacion'
+import FormBoletin from '../components/admin/FormBoletin'
 import FormCharla from '../components/admin/FormCharla'
 import FormMuseo from '../components/admin/FormMuseo'
 import FormRecorrido from '../components/admin/FormRecorrido'
@@ -78,11 +79,13 @@ function PanelAdmin() {
   const recorridosCarga = useCarga(() => api.recorridos(), [])
   const recursosCarga = useCarga(() => api.recursos(), [])
   const museosCarga = useCarga(() => api.museos(), [])
+  const boletinesCarga = useCarga(() => admin.boletinesTodos(), [])
   const { datos: charlas } = charlasCarga
   const { datos: talleres } = talleresCarga
   const { datos: recorridos } = recorridosCarga
   const { datos: recursos } = recursosCarga
   const museos = museosCarga.datos || []
+  const boletines = boletinesCarga.datos || []
 
   const resumenCarga = useCarga(() => admin.resumen(), [])
   const resumen = resumenCarga.datos
@@ -95,11 +98,14 @@ function PanelAdmin() {
   const recargarRecorridos = conResumen(recorridosCarga)
   const recargarRecursos = conResumen(recursosCarga)
   const recargarMuseos = conResumen(museosCarga)
+  const recargarBoletines = conResumen(boletinesCarga)
   const edCharla = useEdicion(recargarCharlas, 'gestion-charlas')
   const edTaller = useEdicion(recargarTalleres, 'gestion-talleres')
   const edRecorrido = useEdicion(recargarRecorridos, 'gestion-recorridos')
   const edRecurso = useEdicion(recargarRecursos, 'gestion-recursos')
   const edMuseo = useEdicion(recargarMuseos, 'gestion-museos')
+  const edBoletin = useEdicion(recargarBoletines, 'gestion-boletines')
+  const siguienteNumero = boletines.reduce((mayor, boletin) => Math.max(mayor, boletin.numero), 0) + 1
 
   const [dialogo, setDialogo] = useState(null)
   const [traduccion, setTraduccion] = useState({ trabajando: false, mensaje: '' })
@@ -168,7 +174,7 @@ function PanelAdmin() {
       <section className="admin-cabecera" aria-labelledby="adminTitulo">
         <h1 id="adminTitulo">Panel de administración</h1>
         <p>
-          Gestioná las charlas, talleres, recorridos, museos y recursos del sitio: agregalos, editalos, revisá su estado y eliminalos cuando corresponda. Los cambios se guardan en el servidor y se ven enseguida en el sitio.
+          Gestioná las charlas, talleres, recorridos, museos, recursos y boletines del sitio: agregalos, editalos, revisá su estado y eliminalos cuando corresponda. Los cambios se guardan en el servidor y se ven enseguida en el sitio.
         </p>
         <nav className="admin-tabs" aria-label="Secciones del panel">
           <a href="#resumen">
@@ -191,6 +197,10 @@ function PanelAdmin() {
             <i className="fa-solid fa-landmark"></i>
             Museos
           </a>
+          <a href="#gestion-boletines">
+            <i className="fa-solid fa-book-open"></i>
+            Boletines
+          </a>
         </nav>
         <div className="admin-traduccion">
           <button type="button" className="nc-btn nc-btn--outline nc-btn--mini" onClick={traducirPendientes} disabled={traduccion.trabajando}>
@@ -212,6 +222,7 @@ function PanelAdmin() {
           <Estadistica icono="fa-palette" numero={resumen ? resumen.activas.talleres : '-'} etiqueta="Talleres activos" />
           <Estadistica icono="fa-route" numero={resumen ? resumen.activas.recorridos : '-'} etiqueta="Recorridos activos" />
           <Estadistica icono="fa-book" numero={resumen ? resumen.recursos : '-'} etiqueta="Recursos" />
+          <Estadistica icono="fa-book-open" numero={resumen ? resumen.boletines : '-'} etiqueta="Boletines publicados" />
           <Estadistica icono="fa-user" numero={resumen ? resumen.usuarios : '-'} etiqueta="Personas registradas" />
           <Estadistica icono="fa-ticket" numero={resumen ? resumen.inscripciones.total : '-'} etiqueta="Inscripciones en total" />
           <Estadistica icono="fa-calendar-week" numero={resumen ? resumen.inscripciones.ultimaSemana : '-'} etiqueta="Inscripciones esta semana" />
@@ -460,6 +471,46 @@ function PanelAdmin() {
                     alEditar={() => edMuseo.editar(museo)}
                     alEliminar={() => confirmarEliminar('el museo', museo.nombre, 'Las actividades que lo usan como lugar dejarán de mostrarse en el mapa.', () => admin.eliminar('museos', museo.id), recargarMuseos)}
                     alUbicar={() => ubicar('museo', museo.id)}
+                  />
+                ))}
+              </ListaAdmin>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="gestion-boletines" aria-labelledby="boletinesSeccionTitulo">
+        <div className="admin-seccion-titulo">
+          <h2 id="boletinesSeccionTitulo">
+            <i className="fa-solid fa-book-open"></i>
+            {' '}
+            Boletines
+          </h2>
+        </div>
+        <div className="admin-layout">
+          <section className="admin-panel" aria-labelledby="nuevoBoletinTitulo">
+            <div className="nc-seccion__cabecera">
+              <h3 id="nuevoBoletinTitulo">{edBoletin.editando ? `Editar boletín: Nº ${edBoletin.editando.numero}` : 'Subir un nuevo boletín'}</h3>
+            </div>
+            <FormBoletin key={edBoletin.clave} inicial={edBoletin.editando} siguienteNumero={siguienteNumero} alGuardar={edBoletin.alGuardar} alCancelar={edBoletin.cancelar} />
+          </section>
+          <section className="admin-panel admin-panel--lista" aria-labelledby="listaBoletinesTitulo">
+            <div className="nc-seccion__cabecera">
+              <h3 id="listaBoletinesTitulo">Boletines cargados</h3>
+            </div>
+            <div className="admin-lista" id="listaBoletines">
+              <ListaAdmin {...boletinesCarga} vacio="Todavía no hay boletines cargados.">
+                {boletines.map((boletin) => (
+                  <ItemAdmin
+                    key={boletin.id}
+                    imagen={boletin.imagenes[0]}
+                    titulo={boletin.titulo}
+                    etiqueta={`Nº ${boletin.numero} · ${boletin.publicado ? 'Publicado' : 'Oculto'}`}
+                    texto={`${boletin.imagenes.length} ${boletin.imagenes.length === 1 ? 'página' : 'páginas'}${boletin.archivo ? ' · con PDF' : ''}`}
+                    enlace={`/boletines/${boletin.numero}`}
+                    publicado={boletin.publicado}
+                    alPublicar={() => accionAdmin(() => admin.publicado(boletin.id), recargarBoletines)}
+                    alEditar={() => edBoletin.editar(boletin)}
+                    alEliminar={() => confirmarEliminar('el boletín', boletin.titulo, 'Sus páginas y el PDF también se eliminan.', () => admin.eliminar('boletines', boletin.id), recargarBoletines)}
                   />
                 ))}
               </ListaAdmin>

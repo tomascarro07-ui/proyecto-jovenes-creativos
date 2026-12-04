@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-function ItemAdmin({ imagen, titulo, etiqueta, texto, enlace, finalizada, tituloFinalizar, destacada, alDestacar, alEditar, alEliminar, alFinalizar, alVerInscriptos, alUbicar, tituloUbicar = 'Ubicar en el mapa' }) {
+function ItemAdmin({ imagen, titulo, etiqueta, texto, enlace, finalizada, tituloFinalizar, destacada, alDestacar, alEditar, alEliminar, alFinalizar, alVerInscriptos, alUbicar, tituloUbicar = 'Ubicar en el mapa', publicado, alPublicar }) {
   return (
     <article className={finalizada ? 'admin-item admin-item--finalizada' : 'admin-item'}>
       {imagen && <img src={imagen} alt={titulo} className="admin-item-img" />}
@@ -26,6 +26,17 @@ function ItemAdmin({ imagen, titulo, etiqueta, texto, enlace, finalizada, titulo
         <button type="button" className="admin-btn-eliminar" onClick={alEliminar} title="Eliminar">
           <i className="fa-solid fa-trash"></i>
         </button>
+        {alPublicar && (
+          <button
+            type="button"
+            className={publicado ? 'admin-btn-check activo' : 'admin-btn-check'}
+            onClick={alPublicar}
+            aria-pressed={Boolean(publicado)}
+            title={publicado ? 'Publicado: tocá para ocultarlo del sitio' : 'Oculto: tocá para publicarlo en el sitio'}
+          >
+            <i className={`fa-solid ${publicado ? 'fa-eye' : 'fa-eye-slash'}`}></i>
+          </button>
+        )}
         {alFinalizar && (
           <button type="button" className={finalizada ? 'admin-btn-check activo' : 'admin-btn-check'} onClick={alFinalizar} title={tituloFinalizar}>
             <i className="fa-solid fa-check"></i>

@@ -16,6 +16,7 @@ const TITULOS = {
   calendario: 'cal.titulo',
   mapa: 'mapa.titulo',
   recursos: 'recursos.titulo',
+  boletines: 'boletines.titulo',
   buscar: 'buscar.titulo',
   nosotros: 'nosotros.titulo',
   contacto: 'contacto.titulo',

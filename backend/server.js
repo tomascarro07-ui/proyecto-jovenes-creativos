@@ -12,6 +12,7 @@ const charlasRoutes = require("./routes/charlas");
 const recorridosRoutes = require("./routes/recorridos");
 const recursosRoutes = require("./routes/recursos");
 const imagenesRoutes = require("./routes/imagenes");
+const boletinesRoutes = require("./routes/boletines");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
 const inscripcionesRoutes = require("./routes/inscripciones");
@@ -54,6 +55,8 @@ const CUERPO_GRANDE = [
   ["POST", /^\/api\/recursos\/?$/],
   ["PUT", /^\/api\/recursos\/[^/]+\/?$/],
   ["POST", /^\/api\/imagenes\/?$/],
+  ["POST", /^\/api\/boletines\/?$/],
+  ["PUT", /^\/api\/boletines\/[^/]+\/?$/],
 ];
 app.use((req, res, next) => {
   if (CUERPO_GRANDE.some(([metodo, ruta]) => req.method === metodo && ruta.test(req.path))) return next();
@@ -98,6 +101,7 @@ app.use("/api/charlas", charlasRoutes);
 app.use("/api/recorridos", recorridosRoutes);
 app.use("/api/recursos", recursosRoutes);
 app.use("/api/imagenes", imagenesRoutes);
+app.use("/api/boletines", boletinesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/inscripciones", inscripcionesRoutes);
 app.use("/api/valoraciones", valoracionesRoutes);

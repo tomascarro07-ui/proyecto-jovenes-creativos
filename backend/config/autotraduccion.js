@@ -121,6 +121,7 @@ const CAMPOS_AUTO = {
   talleres: ["titulo", "lugar", "descripcionCorta"],
   recorridos: ["titulo", "puntoSalida", "descripcionCorta"],
   recursos: ["titulo", "categoria", "descripcion"],
+  boletines: ["titulo", "edicion", "descripcion", "secciones"],
   museos: ["tipo", "horario", "descripcionCorta", "gancho", "historia", "datoCurioso", "destacados", "entrada", "accesibilidad"],
 };
 
@@ -132,6 +133,7 @@ async function traducirPendientes(limite = 6) {
     recorridos: require("../models/Recorrido"),
     recursos: require("../models/Recurso"),
     museos: require("../models/Museo"),
+    boletines: require("../models/Boletin"),
   };
   const lista = [];
   for (const [seccion, Modelo] of Object.entries(MODELOS)) {

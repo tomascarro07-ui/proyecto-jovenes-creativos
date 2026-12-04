@@ -1,0 +1,39 @@
+CÓMO PUBLICAR UN NÚMERO DE LA REVISTA
+=====================================
+
+El lector del sitio (/revista/01) muestra IMÁGENES de cada página. Hasta que las cargues, muestra páginas de reemplazo
+con el aviso "Esta página todavía no está cargada" y una tapa dibujada.
+
+1) Preparar el PDF
+   - Tiene que estar en ORDEN DE LECTURA: una página por hoja (A5), de la tapa a la contratapa.
+   - NO sirve el archivo "para imprimir" (16 páginas A5 armadas de a dos sobre A4 apaisado): ese está en pliegos y
+     las páginas no quedan en orden.
+
+2) Convertir cada página a imagen
+   Nombres: 01.webp, 02.webp, 03.webp ... (con cero adelante, hasta el total de páginas).
+   Tamaño sugerido: unos 1200 px de alto por página (pesan poco y se ven nítidas).
+   Opciones:
+     - Con poppler instalado:   pdftoppm -r 150 -jpeg nodo_n01.pdf pagina
+       (genera pagina-01.jpg, pagina-02.jpg...) y después convertirlas a .webp con cualquier conversor
+       (por ejemplo squoosh.app) y renombrarlas a 01.webp, 02.webp...
+     - Con un conversor en línea "PDF a JPG" o desde Photoshop / Affinity / Canva ("descargar como imagen").
+   Si preferís JPG o PNG, guardalas con ese formato y cambiá `extension` en src/utils/revistas.js.
+
+3) Copiar los archivos
+   - Las imágenes van en esta carpeta:  public/revistas/01/
+   - El PDF (para la descarga opcional) va en la misma carpeta, por ejemplo  nodo-cultural-01.pdf
+     y en src/utils/revistas.js se pone:  pdf: '/revistas/01/nodo-cultural-01.pdf'
+     Mientras `pdf` sea null, el sitio NO muestra botones de descarga.
+
+4) Confirmar en src/utils/revistas.js
+   - paginas: cantidad real de páginas del PDF (hoy figura 16).
+   - aspecto: proporción de la página (A5 vertical = [148, 210]).
+   - indice: títulos y número de página para el botón "Índice" (hoy está vacío a propósito).
+   - secciones: lo que figura en "Dentro de este número"; revisarlo contra el contenido final.
+
+5) Un número nuevo (Nº 02)
+   Agregarlo ARRIBA en la lista REVISTAS de src/utils/revistas.js, crear public/revistas/02/ y sumar sus textos
+   (claves rev.n02.*) en src/i18n/es.js, en.js y pt.js.
+
+Autorizaciones: el README del proyecto pide que todo lo publicado tenga consentimiento y revisión de las personas
+que aparecen, y que las fotos tengan crédito y permiso. Revisarlo antes de subir las páginas.

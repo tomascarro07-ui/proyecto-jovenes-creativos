@@ -14,7 +14,9 @@ function aDataUrl(blob) {
   })
 }
 
-export async function reducirImagen(archivo) {
+// Achica la imagen y la convierte a WebP (o JPG). Devuelve también las medidas finales, que el boletín usa
+// para respetar la proporción de sus páginas.
+export async function prepararImagen(archivo, ladoMaximo = LADO_MAXIMO) {
   if (!archivo.type.startsWith('image/')) throw new Error('El archivo tiene que ser una imagen (JPG, PNG, WebP o GIF).')
   let bitmap
   try {
@@ -22,7 +24,7 @@ export async function reducirImagen(archivo) {
   } catch {
     throw new Error('No se pudo abrir la imagen. Probá con un JPG, PNG o WebP.')
   }
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height))
+  const escala = Math.min(1, ladoMaximo / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(bitmap.width * escala))
   canvas.height = Math.max(1, Math.round(bitmap.height * escala))
@@ -33,5 +35,9 @@ export async function reducirImagen(archivo) {
   if (!blob || blob.type !== 'image/webp') blob = await aBlob(canvas, 'image/jpeg', 0.85)
   if (!blob) throw new Error('No se pudo preparar la imagen.')
   if (blob.size > MAX_BYTES) throw new Error('La imagen sigue pesando demasiado. Probá con una más chica.')
-  return aDataUrl(blob)
+  return { datos: await aDataUrl(blob), ancho: canvas.width, alto: canvas.height }
+}
+
+export async function reducirImagen(archivo) {
+  return (await prepararImagen(archivo)).datos
 }

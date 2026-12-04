@@ -4,6 +4,7 @@ const Charla = require("../models/Charla");
 const Taller = require("../models/Taller");
 const Recorrido = require("../models/Recorrido");
 const Recurso = require("../models/Recurso");
+const Boletin = require("../models/Boletin");
 const Museo = require("../models/Museo");
 const Usuario = require("../models/Usuario");
 const Inscripcion = require("../models/Inscripcion");
@@ -25,7 +26,7 @@ router.post("/traducir-pendientes", verificarToken, soloAdmin, async (req, res) 
 router.get("/resumen", verificarToken, soloAdmin, async (req, res) => {
   try {
     const desde = new Date(Date.now() - UNA_SEMANA);
-    const [charlas, talleres, recorridos, recursos, museos, usuarios, inscripciones, recientes, suscriptores, masPedidas] =
+    const [charlas, talleres, recorridos, recursos, museos, usuarios, inscripciones, recientes, suscriptores, masPedidas, boletines] =
       await Promise.all([
         Charla.countDocuments({ finalizada: false }),
         Taller.countDocuments({ finalizada: false }),
@@ -41,10 +42,12 @@ router.get("/resumen", verificarToken, soloAdmin, async (req, res) => {
           { $sort: { inscriptos: -1 } },
           { $limit: 5 },
         ]),
+        Boletin.countDocuments({ publicado: true }),
       ]);
     res.json({
       activas: { charlas, talleres, recorridos },
       recursos,
+      boletines,
       museos,
       usuarios,
       inscripciones: { total: inscripciones, ultimaSemana: recientes },

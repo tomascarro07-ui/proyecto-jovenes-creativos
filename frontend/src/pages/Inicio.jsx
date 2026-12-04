@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Boletin from '../components/Boletin'
 import Carrusel from '../components/Carrusel'
+import BoletinDestacado from '../components/boletines/BoletinDestacado'
 import ChatAsistente from '../components/ChatAsistente'
 import TarjetaCharla from '../components/tarjetas/TarjetaCharla'
 import TarjetaTaller from '../components/tarjetas/TarjetaTaller'
@@ -17,6 +18,7 @@ function Inicio() {
   return (
     <main id="contenido" className="nc-layout">
       <div className="nc-main">
+        <BoletinDestacado />
         <section className="nc-hero" aria-labelledby="heroTitulo">
           <div className="nc-hero__texto">
             <h1 id="heroTitulo">{t('index.heroTitulo')}</h1>

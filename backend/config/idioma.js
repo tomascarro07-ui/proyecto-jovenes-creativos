@@ -16,6 +16,7 @@ const COLECCIONES = {
   recorridos: ["tours", "roteiros"],
   recursos: ["resources", "recursos"],
   museos: ["museums", "museus"],
+  boletines: ["bulletins", "boletins"],
 };
 
 function traducirMensaje(texto, idioma) {

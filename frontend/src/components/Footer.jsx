@@ -32,6 +32,9 @@ function Footer() {
               <Link to="/">{t('ft.inicio')}</Link>
             </li>
             <li>
+              <Link to="/boletines">{t('nav.boletin')}</Link>
+            </li>
+            <li>
               <a href="/#actividades">{t('ft.actividades')}</a>
             </li>
             <li>

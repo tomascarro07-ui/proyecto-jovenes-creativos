@@ -5,6 +5,8 @@ import { useSesion } from '../hooks/useSesion'
 import { useIdioma } from '../hooks/useIdioma'
 import { IDIOMAS } from '../i18n/motor'
 import TextoRico from '../components/TextoRico'
+import { useBoletines } from '../hooks/useBoletines'
+import { idDeNumero } from '../utils/boletines'
 
 const MENU = [
   { href: '/', texto: 'ft.inicio' },
@@ -24,6 +26,7 @@ const MENU = [
       { href: '/sudamtex', texto: 'ft.sudamtex', desc: 'nav.sudamtex.desc', icono: 'fa-industry' },
     ],
   },
+  { href: '/boletines', texto: 'nav.boletin', insignia: true },
   {
     grupo: 'nav.g.nosotros', id: 'nosotros', items: [
       { href: '/nosotros', texto: 'nav.nosotros', desc: 'nav.nosotros.desc', icono: 'fa-people-group' },
@@ -112,6 +115,7 @@ function AvisoVerificacion({ usuario }) {
 }
 
 function Header() {
+  const { ultimo } = useBoletines()
   const { t, idioma, cambiarIdioma } = useIdioma()
   const [panelAbierto, setPanelAbierto] = useState(false)
   const [submenuAbierto, setSubmenuAbierto] = useState(null)
@@ -211,7 +215,10 @@ function Header() {
                 if (!entrada.grupo) {
                   return (
                     <li key={entrada.href}>
-                      <NavLink className="hd-link" to={entrada.href} end>{t(entrada.texto)}</NavLink>
+                      <NavLink className="hd-link" to={entrada.href} end={!entrada.insignia}>
+                        {t(entrada.texto)}
+                        {entrada.insignia && ultimo && <span className="hd-insignia">{t('boletines.insignia', { n: idDeNumero(ultimo) })}</span>}
+                      </NavLink>
                     </li>
                   )
                 }
