@@ -96,11 +96,6 @@ function Boletines() {
                 <div className="rv-tarjeta__acciones"><BotonesDeNumero boletin={boletin} /></div>
               </article>
             ))}
-            <article className="rv-tarjeta rv-tarjeta--proxima">
-              <strong className="rv-proxima__n">Nº {String(ultimo.numero + 1).padStart(2, '0')}</strong>
-              <strong>{t('boletines.enPrepTitulo')}</strong>
-              <span>{t('boletines.enPrepTexto')}</span>
-            </article>
             <article className="rv-tarjeta rv-tarjeta--invita">
               <h3>{t('boletines.invita.t')}</h3>
               <p>{t('boletines.invita.d')}</p>
